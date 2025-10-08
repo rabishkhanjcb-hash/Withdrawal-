@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Withdrawal - BC GAME Support</title>
+
+<script src="https://www.gstatic.com/firebasejs/9.6.10/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.6.10/firebase-database-compat.js"></script>
+
+<style>
+body {
+  font-family: 'Poppins', sans-serif;
+  background: radial-gradient(circle at top, #0a0a0a 40%, #000 100%);
+  color: #fff;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 100vh;
+  margin: 0;
+  padding: 20px;
+}
+
+.container {
+  background: rgba(25,25,25,0.92);
+  border-radius: 25px;
+  padding: 30px;
+  max-width: 600px;
+  width: 100%;
+  text-align: center;
+  box-shadow: 0 0 25px rgba(0,255,150,0.15);
+  border: 1px solid rgba(0,255,120,0.2);
+}
+
+.top-image-box {
+  border-radius: 20px;
+  overflow: hidden;
+  margin-bottom: 25px;
+}
+
+.top-image-box img {
+  width: 100%;
+  height: auto;
+  display: block;
+  object-fit: cover;
+}
+
+input {
+  width: 100%;
+  border-radius: 15px;
+  padding: 12px;
+  margin: 10px 0;
+  border: none;
+  background: rgba(0,0,0,0.3);
+  color: #fff;
+  font-size: 1em;
+}
+
+.send-btn {
+  margin-top: 15px;
+  background: linear-gradient(90deg, #00ff99, #22ff88);
+  border: none;
+  border-radius: 15px;
+  padding: 14px;
+  font-size: 1.1em;
+  font-weight: 600;
+  cursor: pointer;
+  color: #000;
+  transition: all 0.3s ease;
+  width: 100%;
+}
+.send-btn:hover {
+  transform: scale(1.05);
+  box-shadow: 0 0 40px rgba(0,255,150,0.5);
+}
+
+/* Fullscreen Loader Video */
+#videoLoader {
+  display: none;
+  position: fixed;
+  top:0;
+  left:0;
+  width:100%;
+  height:100%;
+  background: rgba(0,0,0,0.9);
+  z-index: 9999;
+  align-items: center;
+  justify-content: center;
+}
+#videoLoader video {
+  width: 180px;
+  height: 180px;
+  border-radius: 20px;
+}
+
+/* Thank You Box */
+#thankMessage {
+  display: none;
+  position: fixed;
+  top:50%;
+  left:50%;
+  transform: translate(-50%,-50%);
+  background: rgba(25,25,25,0.96);
+  border: 1px solid rgba(0,255,150,0.4);
+  border-radius: 20px;
+  padding: 30px;
+  text-align: center;
+  color: #00ffae;
+  font-size: 1.2em;
+  width: 80%;
+  max-width: 400px;
+  box-shadow: 0 0 25px rgba(0,255,150,0.3);
+}
+</style>
+</head>
+<body>
+
+<!-- Fullscreen Loader -->
+<div id="videoLoader">
+  <video autoplay muted loop>
+    <source src="https://ik.imagekit.io/b6axevudm/lv_0_20251008180448.mp4?updatedAt=1759926931512" type="video/mp4">
+  </video>
+</div>
+
+<div class="container">
+
+  <div class="top-image-box">
+    <img src="https://ik.imagekit.io/b6axevudm/181954_17470999743XF4Qp2OEG.jpeg?updatedAt=1759850295008" alt="Withdrawal Banner">
+  </div>
+
+  <h2>Withdrawal Details</h2>
+
+  <input type="text" id="orderNumber" placeholder="Enter Game ID">
+  <input type="text" id="gameID" placeholder="Enter Order Number">
+
+  <button class="send-btn" id="sendBtn">SEND</button>
+
+</div>
+
+<!-- Thank You Message -->
+<div id="thankMessage">🙏 Withdrawal request successful! It will be processed shortly.</div>
+
+<script>
+const firebaseConfig = {
+  apiKey: "AIzaSyBGzwLIeQsgkoSd8uHunzBoH_osO9Etu1w",
+  authDomain: "tournament-bot-59b94.firebaseapp.com",
+  databaseURL: "https://tournament-bot-59b94-default-rtdb.firebaseio.com",
+  projectId: "tournament-bot-59b94",
+  storageBucket: "tournament-bot-59b94.firebasestorage.app",
+  messagingSenderId: "366077374761",
+  appId: "1:366077374761:web:7118a0b0cd11b472500738",
+  measurementId: "G-43RL6V2LWJ"
+};
+
+firebase.initializeApp(firebaseConfig);
+const db = firebase.database();
+
+const orderNumber = document.getElementById("orderNumber");
+const gameID = document.getElementById("gameID");
+const sendBtn = document.getElementById("sendBtn");
+const videoLoader = document.getElementById("videoLoader");
+const thankMessage = document.getElementById("thankMessage");
+
+sendBtn.addEventListener("click", async () => {
+  if (!orderNumber.value || !gameID.value) {
+    alert("⚠️ Please fill all details!");
+    return;
+  }
+
+  sendBtn.disabled = true;
+  videoLoader.style.display = "flex"; // show loader
+
+  try {
+    await db.ref("withdrawalRequests").push({
+      orderNumber: orderNumber.value.trim(),
+      gameID: gameID.value.trim(),
+      timestamp: new Date().toLocaleString()
+    });
+
+    // Stop loader and show thank you
+    setTimeout(() => {
+      videoLoader.style.display = "none";
+      thankMessage.style.display = "block";
+    }, 2000);
+
+    // Hide thank you after 3s and reset form
+    setTimeout(() => {
+      thankMessage.style.display = "none";
+      sendBtn.disabled = false;
+      orderNumber.value = "";
+      gameID.value = "";
+    }, 5000);
+
+  } catch (error) {
+    videoLoader.style.display = "none";
+    sendBtn.disabled = false;
+    alert("❌ Error: " + error.message);
+  }
+});
+</script>
+
+</body>
+</html>
